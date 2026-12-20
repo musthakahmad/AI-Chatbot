@@ -43,18 +43,21 @@ function saveHistory() {
   renderRecent();
 }
 function showHome() {
+  if (busy) return;
   elements.home.hidden = false; elements.conversation.hidden = true; elements.form.hidden = true;
   elements.backHome.hidden = true;
   activeId = null; history = []; closeSidebar(); renderRecent();
 }
 function openConversation(id) {
+  if (busy) return;
   const conversation = conversations.find(item => item.id === id);
   if (!conversation) return;
   activeId = id; history = conversation.messages;
   elements.messages.replaceChildren(); elements.welcome.hidden = true;
   elements.home.hidden = true; elements.conversation.hidden = false; elements.form.hidden = false;
   elements.backHome.hidden = false;
-  closeSidebar(); renderRecent(); renderSavedHistory(); elements.input.focus({ preventScroll: true });
+  closeSidebar(); renderRecent(); renderSavedHistory();
+  if (!matchMedia('(max-width: 700px)').matches) elements.input.focus({ preventScroll: true });
 }
 function startNewChat() {
   if (busy) return;
@@ -66,7 +69,23 @@ function startNewChat() {
   elements.backHome.hidden = false;
   closeSidebar(); renderRecent(); elements.input.value = ''; elements.input.placeholder = 'Message Zuno...'; elements.input.focus({ preventScroll: true });
 }
-function scrollToBottom() { elements.messages.scrollIntoView({ block: 'end', behavior: 'smooth' }); }
+function scrollToBottom() {
+  // Scroll only the conversation so the input stays in place.
+  elements.conversation.scrollTop = elements.conversation.scrollHeight;
+}
+
+// Mobile keyboards can resize the visual viewport independently of the page.
+function fitMobileViewport() {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  const mobile = matchMedia('(max-width: 700px)').matches;
+  document.documentElement.style.setProperty('--visual-height', mobile && viewport.scale === 1 ? `${viewport.height}px` : '100dvh');
+  document.documentElement.style.setProperty('--visual-top', mobile && viewport.scale === 1 ? `${viewport.offsetTop}px` : '0px');
+}
+window.visualViewport?.addEventListener('resize', fitMobileViewport);
+window.visualViewport?.addEventListener('scroll', fitMobileViewport);
+window.addEventListener('resize', fitMobileViewport);
+fitMobileViewport();
 function addMessage(role, text, { error = false } = {}) {
   elements.welcome.hidden = true;
   const row = document.createElement('article'); row.className = `message ${role}${error ? ' error' : ''}`;
@@ -167,6 +186,13 @@ renderRecent();
 async function sendMessage(rawText) {
   const content = rawText.trim(); if (!content || busy) return;
   if (!activeId) startNewChat();
+  // Answer simple local time questions using the device clock.
+  if (/^(?:(?:what(?:'s| is)|tell me|show me)\s+)?(?:the\s+)?(?:current\s+|local\s+)?time(?:\s+(?:now|right now|is it))?[?!.\s]*$/i.test(content) || /^what time is it(?:\s+(?:now|right now))?[?!.\s]*$/i.test(content)) {
+    elements.input.value = ''; resizeInput();
+    const reply = `It is ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} on your device.`;
+    addMessage('user', content); addMessage('bot', reply);
+    history.push({ role: 'user', content }, { role: 'assistant', content: reply }); saveHistory(); return;
+  }
   busy = true; elements.send.disabled = true; elements.status.textContent = '';
   elements.input.value = ''; resizeInput();
   addMessage('user', content); history.push({ role: 'user', content }); saveHistory(); renderRecent();
@@ -174,11 +200,11 @@ async function sendMessage(rawText) {
   try {
     const response = await fetch(API_URL, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: history, systemPrompt: settings.systemPrompt, temperature: Number(settings.temperature), maxTokens: Number(settings.maxTokens) })
+      body: JSON.stringify({ messages: history, systemPrompt: `${settings.systemPrompt}\nDevice date and time at request: ${new Date().toLocaleString()} (${Intl.DateTimeFormat().resolvedOptions().timeZone}). Use this for current local time and date questions.`, temperature: Number(settings.temperature), maxTokens: Number(settings.maxTokens) })
     });
     if (!response.ok) {
       let detail = `Request failed (${response.status}).`;
-      try { const data = await response.json(); detail = data.error || detail; } catch {}
+      try { const data = await response.json(); detail = data.error || (typeof data.detail === 'string' ? data.detail : '') || detail; } catch {}
       if (response.status === 429) detail = 'Rate limit reached. Please wait a moment and try again.';
       if (response.status === 401 || response.status === 403) detail = 'Groq rejected the API key. Check GROQ_API_KEY on the server.';
       throw new Error(detail);
@@ -204,7 +230,7 @@ async function sendMessage(rawText) {
     history.pop(); saveHistory();
     // Remove a partially streamed answer if the connection drops midway.
     const partial = elements.messages.querySelector('.message.bot:last-child'); if (partial) partial.remove();
-    addMessage('bot', error.message || 'A network error occurred. Check your connection and try again.', { error: true });
+    addMessage('bot', error instanceof TypeError ? 'Could not connect. Check your internet connection and try again.' : error.message || 'Please try again.', { error: true });
   } finally { busy = false; elements.send.disabled = false; elements.input.focus({ preventScroll: true }); }
 }
 function resizeInput() { elements.input.style.height = 'auto'; elements.input.style.height = `${Math.min(elements.input.scrollHeight, 150)}px`; }
