@@ -1,0 +1,14 @@
+{
+  "name": "Zuno — Your AI Buddy",
+  "short_name": "Zuno",
+  "description": "A mobile-friendly AI study buddy powered by Groq.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#10131b",
+  "theme_color": "#10131b",
+  "icons": [
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10131b">
+  <meta name="description" content="A private, mobile-friendly AI study buddy powered by Groq.">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css?v=18">
+  <title>Zuno — Your AI Buddy</title>
+</head>
+<body>
+  <div class="app-layout">
+  <button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Close chat history"></button>
+  <aside class="sidebar" id="sidebar" aria-label="Chat history">
+    <div class="sidebar-top"><a class="sidebar-brand" href="/" aria-label="Zuno home"><span class="brand-mark">✦</span><strong>Zuno</strong></a><button class="icon-button sidebar-close" id="sidebar-close" type="button" aria-label="Close sidebar">×</button></div>
+    <button class="sidebar-new-chat" id="sidebar-new-chat" type="button"><span>＋</span> New chat</button>
+    <div class="sidebar-section-title">Recent chats</div>
+    <div class="sidebar-recent-list" id="sidebar-recent-list"></div>
+  </aside>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="top-actions">
+        <button class="icon-button" id="sidebar-toggle" type="button" aria-label="Open chat history" title="Chat history">☰</button>
+        <button class="icon-button" id="back-home" type="button" aria-label="Back to home" title="Home" hidden>⌂</button>
+        <button class="icon-button" id="new-chat" type="button" aria-label="New chat" title="New chat">＋</button>
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="Switch color theme" title="Switch color theme">◐</button>
+        <button class="icon-button" id="settings-open" type="button" aria-label="Open settings" title="Settings">⚙</button>
+      </div>
+    </header>
+
+    <section class="chat-area home-view" id="home-view" aria-label="Zuno home">
+      <div class="welcome" id="welcome">
+        <div class="welcome-heading"><div><p class="eyebrow">YOUR PERSONAL AI BUDDY</p><h1>How may I help<br>you today?</h1></div><div class="buddy-orb" aria-hidden="true"><span>✦</span></div></div>
+        <div class="quick-actions">
+          <button type="button" class="suggestion suggestion-primary"><span class="suggestion-icon">◉</span><span class="suggestion-arrow">↗</span><strong>Talk<br>with Buddy</strong></button>
+          <button type="button" class="suggestion suggestion-lavender"><span class="suggestion-icon">▤</span><span class="suggestion-arrow">↗</span><strong>Explain a<br>topic</strong></button>
+          <button type="button" class="suggestion suggestion-pink"><span class="suggestion-icon">✎</span><span class="suggestion-arrow">↗</span><strong>Make a study<br>plan</strong></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="chat-area conversation-view" id="conversation-view" aria-label="Conversation" hidden>
+      <div class="messages" id="messages" aria-live="polite" aria-relevant="additions text"></div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <form class="composer" id="chat-form">
+      <button class="composer-extra" id="voice-button" type="button" aria-label="Dictate a message" title="Dictate a message">◉</button>
+      <label class="sr-only" for="message-input">Your message</label>
+      <textarea id="message-input" rows="1" maxlength="12000" placeholder="Message Zuno..." autocomplete="off"></textarea>
+      <button class="send-button" id="send-button" type="submit" aria-label="Send message" title="Send message">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-5.5 16-3.1-6.4L4 12Zm7.4 1.6L20 4"/></svg>
+      </button>
+      <div class="composer-note">AI can make mistakes. Double-check important information.</div>
+    </form>
+  </main>
+
+  <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <form method="dialog" class="settings-card" id="settings-form">
+      <div class="settings-heading"><div><p class="eyebrow">PERSONALIZE</p><h2 id="settings-title">Chat settings</h2></div><button class="icon-button" value="cancel" aria-label="Close settings">×</button></div>
+      <label for="system-prompt">System prompt <span>How should your buddy behave?</span></label>
+      <textarea id="system-prompt" rows="3" maxlength="2000">study buddy</textarea>
+      <label for="temperature">Creativity <span id="temperature-value">0.7</span></label>
+      <input id="temperature" type="range" min="0" max="2" value="0.7" step="0.1">
+      <label for="max-tokens">Maximum response length <span>tokens</span></label>
+      <input id="max-tokens" type="number" min="64" max="8192" value="1024" step="64">
+      <button class="primary-button" id="save-settings" value="save">Save settings</button>
+    </form>
+  </dialog>
+  <dialog class="settings-dialog" id="rename-dialog" aria-labelledby="rename-title">
+    <form method="dialog" class="settings-card" id="rename-form">
+      <div class="settings-heading"><div><p class="eyebrow">CHAT HISTORY</p><h2 id="rename-title">Rename chat</h2></div><button class="icon-button" value="cancel" aria-label="Close rename dialog">×</button></div>
+      <label for="rename-input">Chat name</label>
+      <input id="rename-input" type="text" maxlength="80" required>
+      <button class="primary-button" id="rename-save" value="save">Save name</button>
+    </form>
+  </dialog>
+  </div>
+  <script src="/app.js?v=19" defer></script>
+</body>
+</html>
