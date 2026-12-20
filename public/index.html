@@ -7,7 +7,7 @@
   <meta name="description" content="A private, mobile-friendly AI study buddy powered by Groq.">
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=21">
+  <link rel="stylesheet" href="/style.css?v=24">
   <title>Zuno — Your AI Buddy</title>
 </head>
 <body>
@@ -47,7 +47,7 @@
     </section>
 
     <form class="composer" id="chat-form">
-      <button class="composer-extra" id="voice-button" type="button" aria-label="Dictate a message" title="Dictate a message">◉</button>
+      <button class="composer-extra" id="voice-button" type="button" aria-label="Dictate a message" aria-pressed="false" title="Dictate a message"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4m-4 0h8"/></svg></button>
       <label class="sr-only" for="message-input">Your message</label>
       <textarea id="message-input" rows="1" maxlength="12000" placeholder="Message Zuno..." autocomplete="off"></textarea>
       <button class="send-button" id="send-button" type="submit" aria-label="Send message" title="Send message">
@@ -78,6 +78,6 @@
     </form>
   </dialog>
   </div>
-  <script src="/app.js?v=22" defer></script>
+  <script src="/app.js?v=24" defer></script>
 </body>
 </html>

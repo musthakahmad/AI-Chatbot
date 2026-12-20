@@ -185,6 +185,8 @@ renderRecent();
 
 async function sendMessage(rawText) {
   const content = rawText.trim(); if (!content || busy) return;
+  const mobile = matchMedia('(max-width: 700px)').matches;
+  if (mobile) elements.input.blur();
   if (!activeId) startNewChat();
   // Answer simple local time questions using the device clock.
   if (/^(?:(?:what(?:'s| is)|tell me|show me)\s+)?(?:the\s+)?(?:current\s+|local\s+)?time(?:\s+(?:now|right now|is it))?[?!.\s]*$/i.test(content) || /^what time is it(?:\s+(?:now|right now))?[?!.\s]*$/i.test(content)) {
@@ -231,7 +233,10 @@ async function sendMessage(rawText) {
     // Remove a partially streamed answer if the connection drops midway.
     const partial = elements.messages.querySelector('.message.bot:last-child'); if (partial) partial.remove();
     addMessage('bot', error instanceof TypeError ? 'Could not connect. Check your internet connection and try again.' : error.message || 'Please try again.', { error: true });
-  } finally { busy = false; elements.send.disabled = false; elements.input.focus({ preventScroll: true }); }
+  } finally {
+    busy = false; elements.send.disabled = false;
+    if (!mobile) elements.input.focus({ preventScroll: true });
+  }
 }
 function resizeInput() { elements.input.style.height = 'auto'; elements.input.style.height = `${Math.min(elements.input.scrollHeight, 150)}px`; }
 elements.form.addEventListener('submit', event => { event.preventDefault(); sendMessage(elements.input.value); });
@@ -293,15 +298,49 @@ function deleteChat(id) {
   if (activeId === id) { localStorage.setItem('chatbot-history', '[]'); showHome(); } else renderRecent();
 }
 document.addEventListener('keydown', event => { if (event.key === 'Escape') closeSidebar(); });
-document.querySelector('#voice-button')?.addEventListener('click', () => {
+let voiceRecognition = null;
+const voiceButton = document.querySelector('#voice-button');
+function resetVoiceButton() {
+  voiceRecognition = null;
+  voiceButton.setAttribute('aria-pressed', 'false');
+  voiceButton.setAttribute('aria-label', 'Dictate a message');
+  voiceButton.title = 'Dictate a message';
+}
+voiceButton.addEventListener('click', () => {
+  if (voiceRecognition) { voiceRecognition.stop(); return; }
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRecognition) { elements.status.textContent = 'Voice typing is not supported in this browser. You can still type your message.'; return; }
-  const recognition = new SpeechRecognition(); recognition.lang = navigator.language || 'en-US'; recognition.interimResults = false;
-  elements.status.textContent = 'Listening…';
-  recognition.onresult = event => { elements.input.value = `${elements.input.value} ${event.results[0][0].transcript}`.trim(); resizeInput(); elements.input.focus(); elements.status.textContent = ''; };
-  recognition.onerror = () => { elements.status.textContent = 'Could not use the microphone. Check browser permission.'; };
-  recognition.onend = () => { if (elements.status.textContent === 'Listening…') elements.status.textContent = ''; };
-  recognition.start();
+  if (!window.isSecureContext) { elements.status.textContent = 'Voice typing needs HTTPS or localhost.'; return; }
+  if (!SpeechRecognition) { elements.status.textContent = 'Voice typing is unavailable in this browser. Try your keyboard’s microphone.'; return; }
+  const recognition = new SpeechRecognition();
+  voiceRecognition = recognition;
+  recognition.lang = navigator.language || 'en-US';
+  recognition.interimResults = false;
+  recognition.onstart = () => {
+    voiceButton.setAttribute('aria-pressed', 'true');
+    voiceButton.setAttribute('aria-label', 'Stop dictation');
+    voiceButton.title = 'Stop dictation';
+    elements.status.textContent = 'Listening… Tap the microphone to stop.';
+  };
+  recognition.onresult = event => {
+    const transcript = Array.from(event.results).slice(event.resultIndex).filter(result => result.isFinal).map(result => result[0].transcript).join(' ');
+    elements.input.value = `${elements.input.value} ${transcript}`.trim(); resizeInput();
+    elements.status.textContent = 'Voice text added. Tap send when ready.';
+  };
+  recognition.onerror = event => {
+    const messages = {
+      'not-allowed': 'Microphone permission was denied. Allow microphone access in your browser.',
+      'audio-capture': 'No microphone was found. Check your device microphone.',
+      'network': 'Voice recognition could not connect. Try again or use your keyboard microphone.',
+      'no-speech': 'No speech was detected. Tap the microphone to try again.'
+    };
+    elements.status.textContent = messages[event.error] || 'Voice typing stopped. Please try again.';
+  };
+  recognition.onend = () => {
+    resetVoiceButton();
+    if (elements.status.textContent.startsWith('Listening…')) elements.status.textContent = '';
+  };
+  try { recognition.start(); }
+  catch { resetVoiceButton(); elements.status.textContent = 'Could not start voice typing. Please try again.'; }
 });
 document.querySelector('#settings-open').addEventListener('click', () => { elements.prompt.value = settings.systemPrompt; elements.temperature.value = settings.temperature; elements.temperatureValue.textContent = Number(settings.temperature).toFixed(1); elements.maxTokens.value = settings.maxTokens; elements.dialog.showModal(); });
 elements.temperature.addEventListener('input', () => { elements.temperatureValue.textContent = Number(elements.temperature.value).toFixed(1); });

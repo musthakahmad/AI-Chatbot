@@ -37,3 +37,5 @@ body.light .sidebar-chat-row.active{background:#e4e5dc}body.light .sidebar-chat-
  .composer textarea{font-size:16px}
  .sidebar{top:var(--visual-top,0px);bottom:auto;height:var(--visual-height,100dvh)}
 }
+
+#voice-button{display:grid;place-items:center}#voice-button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#voice-button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
